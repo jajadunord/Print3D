@@ -227,6 +227,34 @@ $('b0').onclick=()=>exportZip('both');
 $('b1').onclick=()=>exportZip('tray');
 $('b2').onclick=()=>exportZip('lid');
 update();
+// Mémorisation des réglages (par page, dans ce navigateur)
+(function(){
+ const KEY='atelier3d:'+location.pathname;
+ const champs=()=>[...document.querySelectorAll('input:not([type=file]):not([type=button]), select, textarea')].filter(e=>e.id);
+ function sauver(){
+  try{
+   const d={};
+   champs().forEach(e=>d[e.id]=(e.type==='checkbox'||e.type==='radio')?e.checked:e.value);
+   localStorage.setItem(KEY,JSON.stringify(d));
+  }catch(_){}
+ }
+ function restaurer(){
+  try{
+   const d=JSON.parse(localStorage.getItem(KEY)||'null');
+   if(!d)return;
+   champs().forEach(e=>{
+    if(!(e.id in d))return;
+    if(e.type==='checkbox'||e.type==='radio')e.checked=d[e.id];else e.value=d[e.id];
+    e.dispatchEvent(new Event('input',{bubbles:true}));
+    e.dispatchEvent(new Event('change',{bubbles:true}));
+   });
+  }catch(_){}
+ }
+ document.addEventListener('input',sauver);
+ document.addEventListener('change',sauver);
+ window.addEventListener('load',restaurer);
+ window.resetParams=()=>{localStorage.removeItem(KEY);location.reload()};
+})();
 </script>
 </body>
 </html>
