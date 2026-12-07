@@ -173,16 +173,21 @@ async function exportZip(which){
  const msg=$('dlmsg');msg.textContent='Génération en cours…';
  await new Promise(r=>setTimeout(r,30));
  try{
-  const dls=(typeof claude!=='undefined')?await claude.use('downloads'):null;
-  if(!dls){msg.textContent='Téléchargement indisponible dans cette vue : ouvrez l’artéfact dans un navigateur ou sur un ordinateur.';return}
   const p=P(),r=N('res')||0.4,fs=[];
   if(which!=='lid')fs.push({name:'porte-badges-socle.stl',data:new Uint8Array(await toSTL(build(trayI,p,p.W,p.H,r,r/2),'socle').arrayBuffer())});
   if(which!=='tray')fs.push({name:'porte-badges-couvercle.stl',data:new Uint8Array(await toSTL(build(lidI,p,p.LW,p.LH,r,r/2),'couvercle').arrayBuffer())});
-  await dls.save({filename:'porte-badges-'+(which==='both'?'complet':which==='tray'?'socle':'couvercle')+'.zip',data:zip(fs)});
+  const blob=zip(fs);
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='porte-badges-'+(which==='both'?'complet':which==='tray'?'socle':'couvercle')+'.zip';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
   msg.textContent='Fichier enregistré. Décompressez le .zip pour récupérer le ou les .stl.';
- }catch(e){msg.textContent=(e&&e.code==='declined')?'Téléchargement annulé.':'Échec du téléchargement ('+((e&&e.code)||e)+').'}
+ }catch(e){msg.textContent='Échec du téléchargement ('+((e&&e.message)||e)+').'}
 }
-
 const view=$('view'),renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 view.appendChild(renderer.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,1,3000);
