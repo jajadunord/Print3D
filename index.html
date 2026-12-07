@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atelier 3D – Badges Rotary</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚙️</text></svg>">
+  <style>
+    :root {
+      --bleu: #17458f;
+      --bleu-fonce: #0e2c5e;
+      --or: #f7a81b;
+      --papier: #f3f5f9;
+      --encre: #14213d;
+      --trait: #c9d2e3;
+      --surface: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --papier: #0c1424;
+        --encre: #e8edf7;
+        --trait: #2a3a5c;
+        --surface: #131f38;
+        --bleu: #7aa2f0;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: 1rem;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--papier);
+      color: var(--encre);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--bleu-fonce);
+      color: #fff;
+      padding: 3rem 1.5rem 2.5rem;
+      border-bottom: 6px solid var(--or);
+    }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.9rem, 5vw, 2.8rem);
+      font-weight: 700;
+      margin: 0 0 .4rem;
+      letter-spacing: -.01em;
+    }
+
+    header p {
+      margin: 0;
+      color: #c8d5f0;
+      max-width: 52ch;
+    }
+
+    main {
+      padding: 2.5rem 1.5rem 3rem;
+    }
+
+    .outils {
+      display: grid;
+      gap: 1.25rem;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .outil a {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--trait);
+      border-left: 8px solid var(--or);
+      border-radius: 4px;
+      color: inherit;
+      text-decoration: none;
+      transition: border-color .15s, transform .15s;
+    }
+
+    .outil a:hover {
+      border-left-color: var(--bleu);
+      transform: translateY(-2px);
+    }
+
+    .outil a:focus-visible {
+      outline: 3px solid var(--bleu);
+      outline-offset: 3px;
+    }
+
+    .outil h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      margin: 0 0 .5rem;
+    }
+
+    .outil p {
+      margin: 0 0 1.25rem;
+      flex: 1;
+      color: color-mix(in srgb, var(--encre) 80%, transparent);
+    }
+
+    .ouvrir {
+      font-weight: 600;
+      color: var(--bleu);
+    }
+
+    footer {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 0 1.5rem 2.5rem;
+      font-size: .85rem;
+      color: color-mix(in srgb, var(--encre) 60%, transparent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .outil a {
+        transition: none;
+      }
+
+      .outil a:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Atelier 3D</h1>
+      <p>Générateurs de badges et de porte-badges pour impression 3D.</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <ul class="outils">
+        <li class="outil">
+          <a href="badge-stl-parametrique.html">
+            <h2>Générateur de badge</h2>
+            <p>Crée un STL de badge bicolore : dimensions, police, couleurs, bords arrondis.</p>
+            <span class="ouvrir">Ouvrir l'outil</span>
+          </a>
+        </li>
+        <li class="outil">
+          <a href="Générateur de porte-badges STL.html">
+            <h2>Porte-badges</h2>
+            <p>Crée un STL de porte-badges à fentes inclinées, avec couvercle de transport.</p>
+            <span class="ouvrir">Ouvrir l'outil</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="wrap">Pour ajouter un outil, copie un bloc &lt;li class="outil"&gt; et change le lien et le texte.
+  </footer>
+</body>
+
+</html>

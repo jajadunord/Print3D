@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Générateur de porte-badges STL</title>
+<style>
+:root{--bg:#f5f6f8;--pn:#fff;--tx:#1d2733;--mu:#667;--ac:#0b4fa8;--bd:#d5d9e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181e;--pn:#1d232c;--tx:#e6e9ee;--mu:#9aa3b0;--ac:#5b9bf0;--bd:#323a46}}
+:root[data-theme="dark"]{--bg:#14181e;--pn:#1d232c;--tx:#e6e9ee;--mu:#9aa3b0;--ac:#5b9bf0;--bd:#323a46}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;padding:14px;max-width:1200px;margin:auto}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+.pn{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:14px}
+h1{font-size:18px;margin:0 0 10px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:14px 0 6px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}
+input[type=number],select{width:90px;padding:5px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+select{width:150px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer;margin:4px 4px 0 0}
+#view{height:min(70vh,560px);min-height:320px;padding:0;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%}
+.sm{color:var(--mu);font-size:13px;margin-top:8px}
+#warn{color:#c0392b;font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="pn">
+<h1>Porte-badges à fentes inclinées</h1>
+<h2>Badge</h2>
+<label>Longueur (mm)<input type="number" id="bl" value="80" step="0.5"></label>
+<label>Largeur (mm)<input type="number" id="bw" value="30" step="0.5"></label>
+<label>Épaisseur (mm)<input type="number" id="bt" value="2" step="0.1"></label>
+<label>Position dans la fente<select id="or"><option value="h">Longueur horizontale</option><option value="v">Longueur verticale</option></select></label>
+<label>Jeu (épaisseur et longueur)<input type="number" id="jeu" value="0.3" step="0.05"></label>
+<h2>Fentes</h2>
+<label>Colonnes<input type="number" id="cols" value="2" min="1" max="4"></label>
+<label>Lignes (badges par colonne)<input type="number" id="rows" value="6" min="1" max="20"></label>
+<label>Pas entre badges (mm)<input type="number" id="pitch" value="10" step="0.5"></label>
+<label>Inclinaison (°)<input type="number" id="tilt" value="15" step="1" min="0" max="35"></label>
+<label>Arrondi du haut des fentes (mm)<input type="number" id="rr" value="1.3" step="0.5" min="0"></label>
+<label>Profondeur d'insertion (mm)<input type="number" id="di" value="18" step="1"></label>
+<label>Fond sous les fentes<input type="number" id="fl" value="3" step="0.5"></label>
+<label>Paroi extérieure<input type="number" id="wo" value="2.4" step="0.2"></label>
+<label>Écart entre colonnes<input type="number" id="ws" value="2.4" step="0.2"></label>
+<h2>Dégagement pour l'attache (dos)</h2>
+<label>Dégagement<select id="at"><option value="1">Oui</option><option value="0">Non</option></select></label>
+<label>Largeur (aimant/épingles)<input type="number" id="ad" value="20" step="1"></label>
+<label>Profondeur (épaisseur attache)<input type="number" id="ap" value="5" step="0.5"></label>
+<h2>Couvercle</h2>
+<label>Jeu d'emboîtement<input type="number" id="cj" value="0.25" step="0.05"></label>
+<label>Épaisseur paroi/dessus<input type="number" id="ct" value="2" step="0.2"></label>
+<label>Marge sous le dessus<input type="number" id="cm" value="3" step="0.5"></label>
+<h2>Export</h2>
+<label>Résolution (mm)<select id="res"><option value="0.8">0,8 (léger)</option><option value="0.5">0,5</option><option value="0.4" selected>0,4 (fin)</option></select></label>
+<button id="b0">⬇ Socle + couvercle (.zip)</button><button id="b1">⬇ Socle (.zip)</button><button id="b2">⬇ Couvercle (.zip)</button>
+<div class="sm" id="dlmsg">Les fichiers .stl sont livrés dans une archive .zip (la plateforme n’autorise pas l’enregistrement direct d’un .stl) : décompressez-la, puis ouvrez les .stl dans votre trancheur.</div>
+</div>
+<div>
+<div class="pn" id="view"></div>
+<div class="pn" style="margin-top:14px">
+<label style="justify-content:flex-start;gap:12px">Couvercle :
+<select id="lm"><option value="closed">fermé</option><option value="open" selected>éclaté</option><option value="hide">masqué</option></select>
+<label style="gap:6px"><input type="checkbox" id="sb" checked> badges témoins</label></label>
+<div class="sm" id="info"></div><div id="warn"></div>
+<div class="sm">Socle à plat, sans supports. Couvercle imprimé face extérieure sur le plateau, sans supports. La résolution fine est conseillée pour des fentes inclinées nettes ; l'export peut prendre quelques secondes.</div>
+</div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=id=>document.getElementById(id),N=id=>parseFloat($(id).value)||0;
+function P(){
+ const p={bl:N('bl'),bw:N('bw'),bt:N('bt'),or:$('or').value,jeu:N('jeu'),cols:Math.max(1,Math.round(N('cols'))),rows:Math.max(1,Math.round(N('rows'))),pitch:N('pitch'),fl:N('fl'),wo:N('wo'),ws:N('ws'),at:$('at').value==='1',ad:N('ad'),ap:N('ap'),cj:N('cj'),ct:N('ct'),cm:N('cm')};
+ p.al=N('tilt')*Math.PI/180;p.ca=Math.cos(p.al);p.sa=Math.sin(p.al);p.t=Math.max(Math.tan(p.al),0.001);
+ p.a=p.or==='h'?p.bl:p.bw;p.b=p.or==='h'?p.bw:p.bl;
+ p.di=Math.max(3,Math.min(N('di'),p.b-3));p.dv=p.di*p.ca;p.Hb=p.fl+p.dv;
+ p.sw=p.a+2*p.jeu;p.w=p.bt+2*p.jeu;p.wh=p.w/p.ca;p.apv=p.at?p.ap/p.ca:0;
+ p.R0=N('rr');p.R=Math.max(0,Math.min(p.R0,p.pitch-p.wh-p.apv-0.8,p.dv/2));
+ p.yct0=p.wo+p.wh/2+p.dv*p.t;
+ p.W=2*p.wo+p.cols*p.sw+(p.cols-1)*p.ws;
+ p.prot=(p.b-p.di)*p.ca;
+ p.H=p.yct0+(p.rows-1)*p.pitch+p.wh/2+(p.b-p.di)*p.sa+(p.at?p.ap:0)+p.wo;
+ p.cd=p.Hb+p.prot+p.cm;
+ p.LW=p.W+2*(p.cj+p.ct);p.LH=p.H+2*(p.cj+p.ct);
+ return p}
+
+function sub(A,B){const o=[];for(const a of A){let ps=[a];for(const b of B){const n=[];for(const q of ps){if(b[1]<=q[0]||b[0]>=q[1]){n.push(q);continue}if(b[0]>q[0])n.push([q[0],b[0]]);if(b[1]<q[1])n.push([b[1],q[1]])}ps=n}o.push(...ps)}return o}
+const key=a=>a.map(v=>v[0]+','+v[1]).join(';');
+
+// Intervalles pleins du socle en (x,y)
+function trayI(p,x,y){
+ if(x<0||y<0||x>p.W||y>p.H)return[];
+ const cav=[],R=p.R;
+ for(let c=0;c<p.cols;c++){
+  const xs=p.wo+c*(p.sw+p.ws);if(x<xs||x>xs+p.sw)continue;
+  const inx=true;
+  const rel=inx&&p.at&&Math.abs(x-(xs+p.sw/2))<p.ad/2;
+  const hl=-p.wh/2,hh=p.wh/2+(rel?p.apv:0);
+  for(let r=0;r<p.rows;r++){
+   const yct=p.yct0+r*p.pitch;
+   if(inx){
+    const lo=p.Hb-(hh-y+yct)/p.t,up=p.Hb-(hl-y+yct)/p.t;
+    const za=Math.max(p.fl,lo),zb=Math.min(p.Hb,up);
+    if(zb>za)cav.push([za,zb]);}
+   if(R>0)for(let k=0;k<12;k++){
+    const z0=p.Hb-R+k*R/12,z1=z0+R/12,dz=(z0+z1)/2-(p.Hb-R),e=R-Math.sqrt(R*R-dz*dz);
+    const d=y-(yct-(p.Hb-(z0+z1)/2)*p.t);
+    if(d>=hl-e&&d<=hh+(rel?0:e))cav.push([z0,z1]);}
+  }
+ }
+ return sub([[0,p.Hb]],cav);
+}
+// Couvercle (imprimé à l'envers : z=0 = face extérieure)
+function lidI(p,x,y){
+ if(x<0||y<0||x>p.LW||y>p.LH)return[];
+ const w=p.ct,ring=(x<w||y<w||x>p.LW-w||y>p.LH-w);
+ return[[0,ring?p.ct+p.cd:p.ct]];
+}
+function build(fn,p,W,H,rx,ry){
+ const nx=Math.ceil(W/rx),ny=Math.ceil(H/ry),cols=new Array(nx*ny),ks=new Array(nx*ny);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=fn(p,(i+.5)*rx,(j+.5)*ry).map(a=>[Math.round(a[0]*100)/100,Math.round(a[1]*100)/100]);cols[j*nx+i]=v;ks[j*nx+i]=key(v)}
+ const t=[],q=(a,b,c,d)=>{t.push(...a,...b,...c,...a,...c,...d)};
+ const get=(i,j)=>(i<0||j<0||i>=nx||j>=ny)?[]:cols[j*nx+i];
+ for(let j=0;j<ny;j++){
+  const y0=j*ry,y1=y0+ry;
+  for(let i=0;i<nx;){
+   const A=cols[j*nx+i];if(!A.length){i++;continue}
+   let k=i;while(k<nx&&ks[j*nx+k]===ks[j*nx+i])k++;
+   const x0=i*rx,x1=k*rx;
+   for(const[z0,z1]of A){q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]);q([x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[x0,y0,z0])}
+   i=k}
+  for(const d of[1,-1])for(let i=0;i<nx;){
+   const A=cols[j*nx+i];if(!A.length){i++;continue}
+   const D=sub(A,get(i,j+d));if(!D.length){i++;continue}
+   const kd=key(D);let k=i+1;
+   while(k<nx&&cols[j*nx+k].length&&key(sub(cols[j*nx+k],get(k,j+d)))===kd)k++;
+   const x0=i*rx,x1=k*rx;
+   for(const[z0,z1]of D){if(d>0)q([x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]);else q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1])}
+   i=k}
+  for(let i=0;i<nx;i++){
+   const A=cols[j*nx+i];if(!A.length)continue;
+   const x0=i*rx,x1=x0+rx;
+   for(const[z0,z1]of sub(A,get(i+1,j)))q([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]);
+   for(const[z0,z1]of sub(A,get(i-1,j)))q([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]);}
+ }
+ return new Float32Array(t);
+}
+function toSTL(v,name){
+ const n=v.length/9,b=new ArrayBuffer(84+n*50),d=new DataView(b);
+ for(let i=0;i<name.length;i++)d.setUint8(i,name.charCodeAt(i));
+ d.setUint32(80,n,true);let o=84;
+ for(let f=0;f<n;f++){const s=f*9,ax=v[s+3]-v[s],ay=v[s+4]-v[s+1],az=v[s+5]-v[s+2],bx=v[s+6]-v[s],by=v[s+7]-v[s+1],bz=v[s+8]-v[s+2];
+  const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz)||1;
+  d.setFloat32(o,nx/l,true);d.setFloat32(o+4,ny/l,true);d.setFloat32(o+8,nz/l,true);o+=12;
+  for(let k=0;k<9;k++){d.setFloat32(o,v[s+k],true);o+=4}o+=2}
+ return new Blob([b],{type:'model/stl'});
+}
+const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(fs){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const f of fs){const nm=enc.encode(f.name),d=f.data,c=crc(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,33,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,d);
+  const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(14,33,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+  cd.push(e.buffer,nm);off+=30+nm.length+d.length}
+ let cs=0;for(const x of cd)cs+=x.byteLength||x.length;
+ const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,fs.length,true);z.setUint16(10,fs.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+ return new Blob([...parts,...cd,z.buffer],{type:'application/zip'})}
+async function exportZip(which){
+ const msg=$('dlmsg');msg.textContent='Génération en cours…';
+ await new Promise(r=>setTimeout(r,30));
+ try{
+  const dls=(typeof claude!=='undefined')?await claude.use('downloads'):null;
+  if(!dls){msg.textContent='Téléchargement indisponible dans cette vue : ouvrez l’artéfact dans un navigateur ou sur un ordinateur.';return}
+  const p=P(),r=N('res')||0.4,fs=[];
+  if(which!=='lid')fs.push({name:'porte-badges-socle.stl',data:new Uint8Array(await toSTL(build(trayI,p,p.W,p.H,r,r/2),'socle').arrayBuffer())});
+  if(which!=='tray')fs.push({name:'porte-badges-couvercle.stl',data:new Uint8Array(await toSTL(build(lidI,p,p.LW,p.LH,r,r/2),'couvercle').arrayBuffer())});
+  await dls.save({filename:'porte-badges-'+(which==='both'?'complet':which==='tray'?'socle':'couvercle')+'.zip',data:zip(fs)});
+  msg.textContent='Fichier enregistré. Décompressez le .zip pour récupérer le ou les .stl.';
+ }catch(e){msg.textContent=(e&&e.code==='declined')?'Téléchargement annulé.':'Échec du téléchargement ('+((e&&e.code)||e)+').'}
+}
+
+const view=$('view'),renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,1,3000);
+cam.up.set(0,0,1);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x667788,0.9));
+const dlight=new THREE.DirectionalLight(0xffffff,0.8);dlight.position.set(100,-150,250);scene.add(dlight);
+const mT=new THREE.MeshStandardMaterial({color:0x2f6fd0,roughness:.55,side:THREE.DoubleSide});
+const mL=new THREE.MeshStandardMaterial({color:0xd9a21b,roughness:.55,side:THREE.DoubleSide,transparent:true,opacity:.85});
+const mB=new THREE.MeshStandardMaterial({color:0xe8e8e8,roughness:.4});
+let objs=[],first=true;
+function geo(v){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(v,3));g.computeVertexNormals();return g}
+function update(){
+ const p=P();
+ if(p.bl<=0||p.bw<=0||p.bt<=0||p.pitch<=0)return;
+ objs.forEach(o=>{scene.remove(o);if(o.geometry)o.geometry.dispose()});objs=[];
+ const add=o=>{scene.add(o);objs.push(o);return o};
+ add(new THREE.Mesh(geo(build(trayI,p,p.W,p.H,0.8,0.4)),mT));
+ const m=$('lm').value,off=p.cj+p.ct,L=add(new THREE.Mesh(geo(build(lidI,p,p.LW,p.LH,0.8,0.4)),mL));
+ L.scale.z=-1;L.position.set(-off,-off,m==='closed'?p.ct+p.cd:p.ct+p.cd+p.Hb+p.prot+25);L.visible=m!=='hide';
+ if($('sb').checked){
+  for(let c=0;c<p.cols;c++)for(let r=0;r<p.rows;r++){
+   const xc=p.wo+c*(p.sw+p.ws)+p.sw/2,yb=p.yct0+r*p.pitch-p.dv*p.t;
+   const b=add(new THREE.Mesh(new THREE.BoxGeometry(p.a,p.bt,p.b),mB));
+   b.rotation.x=-p.al;b.position.set(xc,yb+p.b/2*p.sa,p.fl+p.b/2*p.ca);}
+ }
+ const wall=p.pitch-p.wh-p.apv;
+ $('info').textContent=`Socle : ${p.W.toFixed(1)} × ${p.H.toFixed(1)} × ${p.Hb.toFixed(1)} mm — ${p.cols*p.rows} badges. Couvercle : ${p.LW.toFixed(1)} × ${p.LH.toFixed(1)} × ${(p.ct+p.cd).toFixed(1)} mm de haut. Fente : ${p.w.toFixed(1)} mm, badge dépassant de ${(p.b-p.di).toFixed(1)} mm.${p.R<p.R0-1e-6?' Arrondi limité à '+p.R.toFixed(1)+' mm par l’épaisseur des cloisons (augmentez le pas).':''}`;
+ $('warn').textContent=wall<1.2?`Attention : cloison entre fentes de seulement ${wall.toFixed(1)} mm — augmentez le pas ou réduisez le dégagement.`:'';
+ if(first){const c=new THREE.Vector3(p.W/2,p.H/2,p.Hb/2);ctl.target.copy(c);cam.position.set(c.x,c.y-p.W*1.2,p.W*0.9);first=false}
+}
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+window.addEventListener('resize',resize);resize();
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+let tm;document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(update,200)}));
+$('b0').onclick=()=>exportZip('both');
+$('b1').onclick=()=>exportZip('tray');
+$('b2').onclick=()=>exportZip('lid');
+update();
+</script>
+</body>
+</html>
